@@ -1,11 +1,11 @@
 # Yunmeng Engine（云梦引擎）
 
-> An offline-first desktop & mobile engine for building LLM-driven narrative games and "world packs" — author worlds, characters, custom in-game UIs, and an AI director, then play them locally.
+> 离线优先的桌面与移动端 AI 叙事游戏引擎。创作世界、角色、规则和自定义界面，让世界主控与角色在本地持久化记忆中持续运行。
 
-> [World package developer guide (runtime v3 / package format v8, Chinese)](docs/world-package-guide-v3.md)
+> [世界包开发指南](docs/world-package-guide-v3.md) · [叙事 RPG 世界包制作手册](docs/world-package-rpg-cookbook.md)
 
 <p align="center">
-  <img src="https://github.com/user-attachments/assets/25ae1d57-5e2b-478c-902b-628dad463876" alt="Yunmeng Engine — world editor and runtime" width="820">
+  <img src="https://github.com/user-attachments/assets/25ae1d57-5e2b-478c-902b-628dad463876" alt="Yunmeng Engine world editor and runtime" width="820">
 </p>
 
 <p align="center">
@@ -16,39 +16,53 @@
 
 ## What it is
 
-Yunmeng Engine is a [Tauri](https://tauri.app/) + React + Rust/SQLite application for creating and playing **AI narrative games**. You design a *world* (setting, characters, rules, memory, attributes) and a *custom game UI*, and an LLM-powered **director** runs the game loop: it reads player input, updates scene/state/attributes/inventory/memory, and decides who speaks next.
+Yunmeng Engine is a [Tauri](https://tauri.app/) + React + Rust/SQLite application for creating and playing **LLM-driven narrative games**. A world defines its setting, characters, rules, attributes, memory model and game interface. A world director reads player input, updates authoritative state, selects speakers and advances the story; characters answer through their own prompts, memories and tool permissions.
 
-World packs are portable, declarative content bundles rather than native plugins. Format version 8 can declare world-scoped `records` / `kv` storage, embed MCP tool definitions, request platform file capabilities, and may include optional `sandbox-js-v1` logic that runs in an isolated Worker through a small, validated SDK.
+The memory system keeps original events permanently while giving each model a bounded, relevant context. Depending on the world configuration, a turn can include recent visible dialogue, hybrid keyword/vector recall, summaries, knowledge-base passages and an OAG projection. OAG stores world-defined objects, temporal attributes, relationships, events and knowledge boundaries, so a character can reason about what they know without receiving the full database.
 
-> **Privacy & offline-first:** the app and all your worlds run locally. You bring your own LLM endpoint (any OpenAI-compatible API), so your data and keys stay on your machine.
+> **Privacy and offline-first:** the application, world data, memories and generated assets stay on your machine. Bring any OpenAI-compatible text endpoint and an optional image-generation endpoint; API keys are configured locally.
 
-## Why it's different
+## Core capabilities
 
-- **Worlds ship their own sandboxed UI.** A world's runtime interface is described by a UI document (`ui_theme_config`), not a fixed screen. It can only call registered components, validated actions, and declared capabilities.
-- **Safe persistence and lightweight logic.** World packages can declare private structured storage and optional Worker logic without receiving SQLite, filesystem, network, raw Tauri, or host DOM access.
-- **Backend-driven game loop.** A Rust orchestrator drives the turn: director parses input → applies scene/state/attribute/rule/inventory/memory writebacks → frontend refreshes session state.
-- **Director + character model.** A world director coordinates the scene; characters respond with their own prompts, memory, and attributes.
-- **Reusable prompt presets.** Attach scoped, ordered prompt fragments to a world (director / character / both) without editing core prompts.
-- **Independent desktop + mobile world UIs.** Runtime v3 gives each platform its own complete UI document and raw stylesheet inside an isolated iframe.
+- **World and character authoring:** backgrounds, prompt modules, attributes, maps, opening state, visual assets and per-character configuration.
+- **Permanent, isolated memory:** original events remain stored; visible dialogue, summaries, semantic recall and OAG are composed into bounded model context.
+- **World-defined ontology:** each world declares its own object types, attributes and relationships. The engine provides validation, persistence, visibility projection and queries, not a fixed genre schema.
+- **Director and character tools:** scene changes, player-character switching, structured interactions, knowledge search, OAG queries and dedicated background/portrait generation use one permission system.
+- **Custom desktop and mobile interfaces:** each platform has an independent HTML/CSS entry running in a sandboxed iframe, with a narrow `world` SDK for state, actions, storage and declared platform features.
+- **Portable world packs:** ZIP packages contain world data, characters, UI sources, assets, tools, knowledge and optional OAG canon. Runtime session data and secrets are not exported.
+- **Local visual pipeline:** upload or generate backgrounds and portraits, register them in the world library, and let the director select existing assets even when image generation is disabled.
+- **Traceable execution:** inspect the exact prompt, memory sources, tool calls, state writeback and errors from the debug interface.
 
-## Features
+## World packs
 
-- World & character editor (background, attributes, memory strategy, per-character prompts)
-- AI-assisted world creation — describe a concept, get a draft world + characters (single- or multi-agent)
-- Custom in-game UI documents (`schema_version: 2` component tree: grid/stack/absolute, components, slots, conditionals, loops, text/image/badge/button/checkbox …)
-- Per-platform raw CSS inside an isolated world iframe, with scoped v2 CSS compatibility
-- Memory, attributes, inventory, rules, scene/state writeback
-- Prompt trace viewer — inspect exactly what was sent to the model and how the response was processed
-- MCP tool integration — call external MCP servers from a world, with per-world tool whitelists
-- Platform file capabilities (`file.pick` / `file.read` / `file.write` / `file.share`) granted per world from **Settings → World permissions**
-- World pack import/export
-- Installer ships four default worlds: 健康生活, 记账助手, 行程助手, and 凡人修仙：小石村问道; 飞花令 is no longer seeded
-- World package version 8: declared `records` / `kv` storage, embedded MCP tool definitions, optional `sandbox-js-v1` logic with event handlers (`logic.events`)
-- Registered world UI components including `ledger_book` (a model-free ledger with entry editing and day/month/year reports)
-- The tutorial's reference world package: [凡人修仙：小石村问道](output/mortal-cultivation-journey-world.zip) — a multi-agent narrative RPG demonstrating director interactions (`choice` / `confirm` / `slider`), 17 world attribute schemas and an opening inventory
-- Two supplementary packages bundled with the installer: [记账助手](output/accounting-assistant-world.zip) (model-free ledger over world records) and [健康生活](output/healthy-life-world.zip) (the only reference for `logic.js` sandbox logic)
-- A task-oriented [narrative RPG authoring cookbook](docs/world-package-rpg-cookbook.md)
-- Light/dark mode, multiple visual styles, and a platform language toggle (中文 / English)
+A world pack is a declarative content bundle, not a native plugin. The current format is `dream-world-package` version 10 with UI runtime 3: separate desktop and mobile HTML entries, raw stylesheets, optional sandboxed JavaScript logic, world-scoped `records` / `kv` storage, embedded MCP tools, per-world platform declarations and optional OAG files.
+
+See the [world package developer guide](docs/world-package-guide-v3.md) for the exact manifest, file layout, schemas, SDK and release checklist. For narrative RPG design, start with the [authoring cookbook](docs/world-package-rpg-cookbook.md).
+
+## Architecture at a glance
+
+```text
+World pack / world editor
+  -> world definition, characters, UI, assets, tools, ontology
+  -> local SQLite + asset storage
+
+Player input
+  -> turn context: visible dialogue + summaries + semantic recall + OAG
+  -> world director -> structured writeback and tool calls
+  -> character responses -> narration -> session snapshot
+  -> sandboxed desktop/mobile world UI
+```
+
+Key directories:
+
+- `frontend/src/pages/` — world editor, settings, knowledge, debug and game pages
+- `frontend/src/gameUiRuntime/` — world UI components, actions and capability bridge
+- `frontend/src/worldFrame/` — sandboxed iframe and logic Worker runtime
+- `src-tauri/src/services/game_engine/` — director, characters, memory and orchestration
+- `src-tauri/src/services/oag/` — ontology, canon, projection, queries and turn writes
+- `src-tauri/src/services/world_package.rs` — world pack validation, import and export
+- `src-tauri/src/services/assets/` — image generation and visual asset resolution
+- `src-tauri/src/db/` — SQLite schema, migrations, repositories and seeds
 
 ## Tech stack
 
@@ -57,48 +71,20 @@ World packs are portable, declarative content bundles rather than native plugins
 | Shell | Tauri 2 (Windows desktop, Android) |
 | Frontend | React 19 + TypeScript + Vite |
 | Backend | Rust |
-| Storage | SQLite (schema, migrations, repositories, seeds) |
-| LLM | Any OpenAI-compatible chat endpoint (bring your own key) |
-
-## Architecture at a glance
-
-```
-GamePage → GamePageController → useGameSession()
-  → GameUiSandboxRuntime (trusted parent capability bridge)
-  → sandboxed WorldFrame → GameUiRenderer
-
-Rust orchestrator (per turn):
-  director parses input
-  → scene / state / attribute / rule / inventory / memory writeback
-  → session state returned to the frontend
-```
-
-Key directories:
-
-- `frontend/src/pages/` — editor, settings, game pages
-- `frontend/src/gameUiRuntime/` — registered components, actions, capabilities for world UIs
-- `frontend/src/components/GameUiRenderer.tsx` — world UI document renderer
-- `frontend/src/worldFrame/` — sandboxed iframe bundle, logic Worker runtime, ledger UI
-- `src-tauri/src/services/game_engine/` — engine, director, memory, orchestrator
-- `src-tauri/src/services/game_ui/mod.rs` — world UI validation/compilation
-- `src-tauri/src/services/world_package.rs` — world pack import/export
-- `src-tauri/src/services/mcp/` — MCP client and tool execution
-- `src-tauri/src/services/platform_features.rs` — platform capability declarations and grants
-- `src-tauri/src/db/` — SQLite schema, migrations, repositories, seeds
+| Storage | SQLite |
+| Memory | Hybrid keyword/vector recall + world-defined OAG |
+| LLM | OpenAI-compatible text endpoints; OpenAI Images or A1111 for image generation |
 
 ## Quick start
 
-**Prerequisites:** [Rust](https://www.rust-lang.org/tools/install) (stable), [Node.js](https://nodejs.org/) 20.19+ or 22.12+ (Vite 8 requires `^20.19.0 || >=22.12.0`), and the [Tauri 2 prerequisites](https://tauri.app/start/prerequisites/) for your OS.
+**Prerequisites:** [Rust](https://www.rust-lang.org/tools/install) stable, [Node.js](https://nodejs.org/) 20.19+ or 22.12+, and the [Tauri 2 prerequisites](https://tauri.app/start/prerequisites/) for your OS.
 
 ```bash
-# 1. Install frontend dependencies
 npm run frontend:install
-
-# 2. Run the app in development (Tauri + Vite)
 npm run tauri:dev
 ```
 
-Then open **Settings** and add an LLM text model (OpenAI-compatible base URL + API key). That model powers AI-assisted world creation and the in-game director.
+Open **Settings**, add a text model, then create or import a world. Image generation is optional; existing backgrounds and portraits remain usable without it.
 
 ## Status
 
@@ -114,52 +100,75 @@ Early and actively developed. Expect rapid changes. Issues and feedback are welc
 
 ## 中文说明
 
-**云梦引擎（Yunmeng Engine）** 是一个基于 Tauri + React + Rust/SQLite 的离线优先桌面/移动端引擎，用来创作和游玩**由大模型驱动的叙事游戏**。你设计一个*世界*（设定、角色、规则、记忆、属性）和一套*自定义游戏 UI*，由 LLM 驱动的**导演**运行游戏循环：解析玩家输入，写回场景/状态/属性/道具/记忆，并决定下一个发言者。
+**云梦引擎（Yunmeng Engine）** 是一个基于 Tauri + React + Rust/SQLite 的离线优先桌面/移动端引擎，用来创作和游玩**由大模型驱动的叙事游戏**。世界定义设定、角色、规则、属性、记忆模型和游戏界面；世界主控解析玩家输入、写回权威状态、选择发言者并推进剧情，角色使用各自的提示词、记忆和工具权限回应。
 
-世界包是可分享的声明式内容包，而不是原生插件。version 8 支持声明按世界隔离的 `records` / `kv` 存储、内嵌 MCP 工具定义、申请平台文件能力，也可以携带可选的 `sandbox-js-v1` 逻辑；逻辑仅通过受控 SDK 在独立 Worker 中运行。
+记忆系统永久保存原始事件，但只向模型提供有界且相关的上下文。根据世界配置，每回合可以组合近期可见对话、关键词与向量混合召回、总结、知识库片段和 OAG 投影。OAG 保存由世界包定义的对象、时态属性、关系、事件和知识边界，让角色能够基于“自己知道什么”进行推理，而不需要接收整个数据库。
 
-> **隐私与离线优先：** 应用和你的所有世界都在本地运行。你接入自己的 LLM 端点（任意 OpenAI 兼容 API），数据与密钥不出本机。
+> **隐私与离线优先：** 应用、世界数据、记忆和生成资源都保存在本机。文本模型使用任意 OpenAI 兼容端点，生图模型可选 OpenAI Images 或 A1111；密钥在本地配置。
 
-> [世界包开发指南（runtime v3 / 世界包格式 v8）](docs/world-package-guide-v3.md)
+### 核心能力
 
-### 特点
+- **世界与角色编辑：** 背景、提示词模块、属性、地图、开场状态、视觉资源和角色配置。
+- **永久且隔离的记忆：** 原始事件不删除，模型上下文由可见对话、总结、语义召回和 OAG 按需组合。
+- **世界自定义本体：** 每个世界声明自己的对象类型、属性和关系；引擎负责校验、存储、可见性投影与查询，不固定题材 schema。
+- **主控与角色工具：** 切场景、切玩家角色、结构化交互、知识检索、OAG 查询以及专用背景/立绘生图统一走工具权限系统。
+- **桌面与移动双界面：** 两端各自拥有独立 HTML/CSS 入口，运行在隔离 iframe 中，只通过受限 `world` SDK 使用状态、动作、存储和已声明平台能力。
+- **可分享世界包：** ZIP 包含世界数据、角色、UI 源码、资源、工具、知识和可选 OAG Canon；不导出运行时会话数据与密钥。
+- **本地视觉链路：** 上传或生成背景与立绘，登记进世界资源库；关闭生图后，主控仍可选用已有图片。
+- **可追踪执行：** 调试界面可检查实际提示词、记忆来源、工具调用、状态写回和错误。
 
-- **世界自带沙箱界面**：运行时 UI 由 UI 文档（`ui_theme_config`）描述，不是固定页面。世界只能调用已注册组件、校验后的动作和已声明能力。
-- **安全持久化与轻量逻辑**：世界包可以声明私有结构化存储和可选 Worker 逻辑，但不会获得 SQLite、文件系统、网络、原始 Tauri 或宿主 DOM 权限。
-- **后端驱动游戏循环**：Rust orchestrator 驱动每个回合——导演解析输入 → 写回场景/状态/属性/规则/道具/记忆 → 前端刷新会话状态。
-- **导演 + 角色模型**：世界导演统筹场景，角色用各自的提示词、记忆和属性回应。
-- **可复用提示词预设**：按作用域（导演/角色/两者）和顺序给世界挂载提示词片段，无需改动核心提示词。
-- **桌面 + 移动双入口**：runtime v3 为两个平台分别提供完整 UI 文档和原始 stylesheet，并在隔离 iframe 中渲染。
+### 世界包
 
-### 功能
+世界包是声明式内容包，不是原生插件。当前格式为 `dream-world-package` version 10、UI runtime 3，使用独立的桌面与移动 HTML 入口、原始样式表、可选沙箱 JavaScript 逻辑、世界隔离的 `records` / `kv` 存储、内嵌 MCP 工具、按世界声明的平台能力，以及可选的 OAG 文件。
 
-- 世界与角色编辑器（背景、属性、记忆策略、各角色提示词）
-- AI 辅助创建世界：输入一个构想，生成草稿世界与角色（单/多智能体）
-- 自定义游戏内 UI 文档（`schema_version: 2` 组件树）
-- 桌面/移动分别使用 iframe 内原始 CSS，并兼容 v2 作用域化 CSS
-- 记忆、属性、道具、规则、场景/状态写回
-- 提示词追踪：查看实际发给模型的内容及返回处理过程
-- MCP 工具集成：世界可调用外部 MCP 服务，按世界配置工具白名单
-- 平台文件能力（`file.pick` / `file.read` / `file.write` / `file.share`），按世界在**设置 → 世界权限**中授权
-- 世界包导入/导出
-- 安装包默认自带四个世界：健康生活、记账助手、行程助手、凡人修仙：小石村问道；飞花令不再播种
-- 世界包 version 8：声明式 `records` / `kv` 存储、内嵌 MCP 工具定义、可选 `sandbox-js-v1` 逻辑及事件处理（`logic.events`）
-- 注册世界 UI 组件，含 `ledger_book`（无模型记账账本，支持录入编辑与日/月/年统计）
-- 教程参考世界包：[凡人修仙：小石村问道](output/mortal-cultivation-journey-world.zip)——多智能体叙事 RPG，演示主控交互（`choice` / `confirm` / `slider`）、17 条世界属性与开局道具
-- 两个默认内置补充包：[记账助手](output/accounting-assistant-world.zip)（无模型账本，走世界记录）与[健康生活](output/healthy-life-world.zip)（`logic.js` 沙箱逻辑的唯一参考实现）
-- 面向剧情世界的[叙事 RPG 制作手册](docs/world-package-rpg-cookbook.md)
-- 明暗模式、多种视觉风格、平台语言切换（中文 / English）
+完整字段、SDK 和发布检查见[世界包开发指南](docs/world-package-guide-v3.md)。设计剧情、冒险或角色扮演世界时，先读[叙事 RPG 世界包制作手册](docs/world-package-rpg-cookbook.md)。
+
+### 架构概览
+
+```text
+世界包 / 世界编辑器
+  -> 世界定义、角色、UI、资源、工具、本体
+  -> 本地 SQLite 与资源存储
+
+玩家输入
+  -> 回合上下文：可见对话 + 总结 + 语义召回 + OAG
+  -> 世界主控 -> 结构化写回与工具调用
+  -> 角色回应 -> 旁白 -> 会话快照
+  -> 沙箱化桌面/移动世界 UI
+```
+
+主要目录：
+
+- `frontend/src/pages/`：世界编辑器、设置、知识库、调试和游戏页面
+- `frontend/src/gameUiRuntime/`：世界 UI 组件、动作和能力桥
+- `frontend/src/worldFrame/`：沙箱 iframe 与逻辑 Worker
+- `src-tauri/src/services/game_engine/`：主控、角色、记忆与编排
+- `src-tauri/src/services/oag/`：本体、Canon、投影、查询与回合写入
+- `src-tauri/src/services/world_package.rs`：世界包校验、导入与导出
+- `src-tauri/src/services/assets/`：生图与视觉资源解析
+- `src-tauri/src/db/`：SQLite 结构、迁移、仓库与种子数据
+
+### 技术栈
+
+| 层 | 技术 |
+|---|---|
+| 应用壳 | Tauri 2（Windows 桌面、Android） |
+| 前端 | React 19 + TypeScript + Vite |
+| 后端 | Rust |
+| 存储 | SQLite |
+| 记忆 | 关键词/向量混合召回 + 世界自定义 OAG |
+| 模型 | OpenAI 兼容文本端点；OpenAI Images 或 A1111 生图 |
 
 ### 快速开始
 
-**前置：** [Rust](https://www.rust-lang.org/tools/install)（stable）、[Node.js](https://nodejs.org/) 20.19+ 或 22.12+（Vite 8 要求 `^20.19.0 || >=22.12.0`）、以及对应系统的 [Tauri 2 环境](https://tauri.app/start/prerequisites/)。
+**前置：** [Rust](https://www.rust-lang.org/tools/install) stable、[Node.js](https://nodejs.org/) 20.19+ 或 22.12+，以及对应系统的 [Tauri 2 环境](https://tauri.app/start/prerequisites/)。
 
 ```bash
-npm run frontend:install   # 安装前端依赖
-npm run tauri:dev          # 开发模式运行（Tauri + Vite）
+npm run frontend:install
+npm run tauri:dev
 ```
 
-随后在**设置**中添加一个 LLM 文本模型（OpenAI 兼容的 base URL + API key），它驱动 AI 辅助创建世界和游戏内导演。
+启动后在**设置**中添加文本模型，再创建或导入世界。生图模型可选；未配置生图时仍可使用已有背景和立绘。
 
 ### 状态
 

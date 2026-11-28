@@ -1,6 +1,6 @@
 # 叙事 RPG 世界包制作手册
 
-本文不是字段表，而是一条可执行的制作流程。目标是让作者或制作智能体交付一个“能形成游戏循环”的世界，而不是只包含背景资料、角色人设和一套 CSS 的聊天包。字段定义仍以[世界包开发指南 v3](world-package-guide-v3.md)为准。
+本文不是字段表，而是一条可执行的制作流程。目标是让作者或制作智能体交付一个“能形成游戏循环”的世界，而不是只包含背景资料、角色人设和一套 CSS 的聊天包。字段定义仍以[世界包开发指南](world-package-guide-v3.md)为准。
 
 下面这条链路以黄巾起义开场为例，是本手册要交付的最小可玩闭环：
 
@@ -19,19 +19,19 @@
 
 | 问题 | 必须落实到 |
 |---|---|
-| 玩家每回合做什么 | `input_composer`、世界主控交互或可信组件 |
-| 谁决定剧情推进 | 世界主控、角色模型或确定性 logic.js |
-| 哪些状态会改变 | 核心玩法用引擎属性/背包/场景，独立工具数据才用 records/KV |
-| 状态如何影响下一回合 | `current_state.runtime_attributes`、背包与场景上下文；辅助变量才用 `{{var:key}}` |
-| 玩家在哪里看到结果 | 消息、地图、属性标签或注册组件 |
+| 玩家每回合做什么 | HTML 输入框调用 `world.actions.sendMessage`，或由世界主控发起结构化交互 |
+| 谁决定剧情推进 | 世界主控、角色模型或确定性 `logic.js` |
+| 哪些状态会改变 | 核心玩法用引擎属性、背包和场景；独立工具数据才用 records/KV |
+| 状态如何影响下一回合 | `attributes`、`attributes_by_owner`、背包与场景上下文；辅助变量才用 `{{var:key}}` |
+| 玩家在哪里看到结果 | 消息、地图、状态抽屉或自行绘制的 HTML 面板 |
 
 任何一个“系统”都必须能画出完整链路。例如“门派声望”不能只有 storage schema，也不能只有角色属性字符串：必须有写入入口、持久化位置、Prompt 消费点和可见反馈。
 
 ## 2. 分清三种状态
 
-1. **引擎权威状态**：场景、位置、在场角色、角色属性、背包、规则和记忆。由主控结构化写回，适合叙事游戏的核心状态。世界包用 `attribute_schemas` 声明属性和默认值，背包也只是一个世界级列表属性（开局物品写在 `default_value`）。
-2. **session KV**：单个存档内的路线、开关、计分和轻量聚合值。声明 `variables` namespace 后，可用 `{{var:key}}` 注入 Prompt。
-3. **records**：任务日志、事件历史、交易、图鉴等多条同构记录。需要主动通过 UI action 或 logic.js 写入。
+1. **引擎权威状态**：场景、位置、在场角色、角色属性、背包、规则和记忆。由主控结构化写回，适合叙事游戏的核心状态。世界包用 `attribute_schemas` 声明属性和默认值，背包通常使用 `session_character` 范围的列表属性，开局物品写在 `default_value`。
+2. **session KV**：单个存档内的路线、开关、计分和轻量聚合值。在 `storage.kv_namespaces` 声明 namespace 后，可用 `{{var:key}}` 注入 Prompt。
+3. **records**：任务日志、事件历史、交易、图鉴等多条同构记录。需要主动通过 HTML、`logic.js` 或角色工具写入。
 
 不要在 records 中另存一份“修为”，同时又期待角色属性自动更新。两套状态不会自行同步；必须选定唯一真相来源，或明确编写同步逻辑。
 
@@ -92,7 +92,7 @@
 
 先在 `world.json` 声明稳定状态：
 
-```jsonc
+```json
 "attribute_schemas": [
   {
     "scope": "session_character",
@@ -116,7 +116,7 @@
 再明确要求主控在行动产生事实结果时写回：
 
 ```text
-current_state.runtime_attributes 是权威状态。玩家选择路线后，用
+attributes 和 attributes_by_owner 是当前权威属性视图。玩家选择路线后，用
 character_attribute_updates 更新 starter_route；奔跑、攀爬或负重时同时更新
 starter_stamina。不能只在叙事中描述变化。
 ```
@@ -133,27 +133,29 @@ starter_stamina。不能只在叙事中描述变化。
 }
 ```
 
-这条链路只有一份真相来源：schema 定义初值，主控读取当前值并写回，`side_panel_tabs` 直接展示结果。只有确定性计分、独立工具记录或复杂本地计算才需要额外使用 `interaction_answered` 和 logic.js。
+这条链路只有一份真相来源：schema 定义初值，主控读取当前值并写回，HTML 从状态快照的 `attributes`、`attributes_by_owner` 或 `active_attribute_items` 展示结果。只有确定性计分、独立工具记录或复杂本地计算才需要额外使用 `interaction_answered` 和 `logic.js`。
 
-## 7. UI 节点不要猜字段
+## 7. 用 HTML 和 SDK 制作界面
 
-组件参数必须全部放进 `props`：
+桌面与移动端分别提供完整 HTML 文档。界面自己创建 DOM、处理事件并订阅 `world` 快照，不写 JSONC 组件树。
 
-```jsonc
-{
-  "type": "component",
-  "component": "input_composer",
-  "class_name": "rpg-input",
-  "props": {
-    "placeholder": "说出你的决定……",
-    "show_image_button": true
-  }
-}
+```html
+<script>
+  const input = document.getElementById('input');
+  document.getElementById('send').addEventListener('click', async () => {
+    const content = input.value.trim();
+    if (content) await world.actions.sendMessage(content);
+  });
+  world.subscribe(state => {
+    document.getElementById('route').textContent =
+      state.attributes?.starter_route ?? '未选择';
+  });
+</script>
 ```
 
-`class_name`、`area`、尺寸和 `style` 属于节点；`placeholder`、`show_back`、`show_map_tab` 等属于组件 `props`。导入器会拒绝放错层级的已知 prop。
+完整可运行示例见主指南的[最小桌面页面](world-package-guide-v3.md#5-htmlcss-双端界面)。CSS 可以内联在 HTML，也可以通过 manifest 的 desktop/mobile stylesheet 文件注入；外部脚本和样式链接会被 sandbox 移除。
 
-桌面和移动端必须分别提供完整 UI。移动端至少包含 `side_panel_tabs` 和可返回的 `floating_actions`。顶部安全区由宿主基线统一预留（不要自己再叠加 safe-area padding，见 v3 指南第 11 节）；状态抽屉把手默认在右侧且可被玩家拖到任意一侧，标题需截断避让；软键盘与底部手势区由世界包自理。
+移动端至少包含聊天、输入、状态入口和返回路径。顶部安全区与键盘占位由宿主基线统一处理，不要重复叠加 safe-area padding、`--world-inset-*` 或键盘偏移。状态抽屉把手默认在右侧且可拖到任意一侧，标题需截断避让。
 
 ## 8. 资源必须真实存在
 
@@ -175,9 +177,9 @@ starter_stamina。不能只在叙事中描述变化。
 
 制作智能体在生成 ZIP 前必须逐项回答“是”：
 
-- 每个组件 prop 都在 `props` 中。
+- 桌面与移动 HTML 都用 `world` SDK 渲染快照并提交动作，没有把 catalog 组件名当成自动挂载标签。
 - 每个 Prompt scope 都是 `director`、`character` 或 `both`。
-- 每个存在的 logic handler 都能从 `logic.events` 或 UI `logic.run` 到达。
+- 每个存在的 logic handler 都能从 `logic.events`、`logic.ui_handlers` 或 `logic.tools` 到达。
 - 每个交互回答都会作为玩家消息进入下一回合；需要持久化的结果由主控写入权威状态。
 - 每个持久化值都有写入者和消费方。
 - 核心角色状态没有同时复制到 KV、records 或自定义面板状态。
