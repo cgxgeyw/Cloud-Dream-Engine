@@ -73,7 +73,7 @@ Key directories:
 | Backend | Rust |
 | Storage | SQLite |
 | Memory | Hybrid keyword/vector recall + world-defined OAG |
-| LLM | OpenAI-compatible text and image-generation endpoints; A1111 for local Stable Diffusion |
+| LLM | OpenAI-compatible text and image-generation endpoints |
 
 ## Quick start
 
@@ -104,7 +104,7 @@ Early and actively developed. Expect rapid changes. Issues and feedback are welc
 
 记忆系统永久保存原始事件，但只向模型提供有界且相关的上下文。根据世界配置，每回合可以组合近期可见对话、关键词与向量混合召回、总结、知识库片段和 OAG 投影。OAG 保存由世界包定义的对象、时态属性、关系、事件和知识边界，让角色能够基于“自己知道什么”进行推理，而不需要接收整个数据库。
 
-> **隐私与离线优先：** 应用、世界数据、记忆和生成资源都保存在本机。文本模型使用任意 OpenAI 兼容端点；生图支持 OpenAI 兼容接口或本地 A1111，均需自行配置模型与地址，不会预置可用生图模型；密钥在本地配置。
+> **隐私与离线优先：** 应用、世界数据、记忆和生成资源都保存在本机。文本与生图均使用 OpenAI 兼容接口，模型、地址与密钥由用户自行配置，不会预置可用模型；密钥在本地配置。
 
 ### 核心能力
 
@@ -157,7 +157,7 @@ Early and actively developed. Expect rapid changes. Issues and feedback are welc
 | 后端 | Rust |
 | 存储 | SQLite |
 | 记忆 | 关键词/向量混合召回 + 世界自定义 OAG |
-| 模型 | OpenAI 兼容文本与生图接口；本地 A1111（均需自行配置） |
+| 模型 | OpenAI 兼容文本与生图接口（需自行配置） |
 
 ### 快速开始
 
